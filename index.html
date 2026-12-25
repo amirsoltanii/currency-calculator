@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8">
+<title>دلار، دینار، تومان</title>
+<meta name="description" content="A bold Persian currency calculator for US dollar, Iraqi dinar and Iranian toman. Type an amount in any of three large blocks, or tap a common amount, and the other two update at once; the active block turns green. The day's two dollar rates sit below. Black, white and green, with a dark version. Also known as a currency converter or exchange rate calculator.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f0f0f" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-title" content="دلار، دینار">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" crossorigin href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@500;700;900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f0f0f);--ink:light-dark(#0f0f0f,#fff);--soft:light-dark(#5c5c5c,#adadad);--box:light-dark(#f1f1f1,#1f1f1f);--hot:#3ddc84}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.6 Vazirmatn,Tahoma,sans-serif}
+main{min-height:100%;max-width:672px;margin:auto;padding:28px 16px;display:flex;flex-direction:column;justify-content:center;gap:24px}
+h1{font-size:clamp(30px,7vw,44px);font-weight:900;line-height:1.2;margin:0}
+input,button{font:inherit;color:inherit}
+input{direction:ltr;width:100%;border:0;padding:0;background:none;outline:0}
+.rows{display:grid;gap:8px}
+.row{display:block;background:var(--box);border-radius:16px;padding:12px 20px 14px;cursor:text}
+.row.on{background:var(--hot);color:#0f0f0f}
+.row:focus-within,.rates label:focus-within{outline:3px solid var(--ink);outline-offset:2px}
+.row span{display:block;font-size:18px;font-weight:700;line-height:1.5}
+.row input{display:block;text-align:right;height:1.35em;font-weight:900;font-size:min(clamp(44px,13vw,72px),calc((min(100vw,672px) - 76px)/var(--n,1)/.66))}
+.row small{display:block;font-size:15px;font-weight:700;min-height:1.6em}
+.chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}@media(min-width:640px){.chips{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.chips button{min-height:46px;padding:0 4px;border:0;border-radius:12px;background:var(--box);font-weight:700;cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.chips button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.rates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.rates label{border:2px solid var(--ink);border-radius:16px;padding:10px 16px 6px;font-size:14px;font-weight:700;cursor:text}
+.rates input{display:block;height:44px;font-size:24px;font-weight:900;text-align:right}
+.rates p{grid-column:1/-1;margin:4px 0 0;color:var(--soft);font-size:14px}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+button,label,input{touch-action:manipulation}
+button,label span,h1{-webkit-user-select:none;user-select:none}
+.chips button:active{transform:scale(.97)}
+@media(max-width:480px){main{justify-content:flex-start;padding-top:calc(20px + env(safe-area-inset-top,0px));padding-bottom:calc(20px + env(safe-area-inset-bottom,0px));gap:18px}.row{padding:8px 18px 10px}}
+</style></head><body><main>
+<h1>دلار، دینار، تومان</h1>
+<div class="rows">
+<label class="row" for="usd"><span>دلار</span><input id="usd" inputmode="decimal" autocomplete="off"></label>
+<label class="row" for="iqd"><span>دینار</span><input id="iqd" inputmode="decimal" autocomplete="off"></label>
+<label class="row" for="irt"><span>تومان</span><input id="irt" inputmode="decimal" autocomplete="off"><small id="words"></small></label>
+</div>
+<div class="chips" id="chips"></div>
+<div class="rates">
+<label for="r-iqd">۱۰۰ دلار به دینار<input id="r-iqd" inputmode="decimal" autocomplete="off"></label>
+<label for="r-irt">۱ دلار به تومان<input id="r-irt" inputmode="decimal" autocomplete="off"></label>
+<p id="when"></p>
+</div>
+</main>
+<script>{
+const $=i=>document.getElementById(i),C=['usd','iqd','irt'],KEY='usd-iqd-irt-v1';
+const NOTES={usd:[1,10,50,100,500,1000],iqd:[1000,5000,10000,25000,50000,100000],irt:[100000,500000,1000000,5000000,10000000,50000000]};
+let s={rIqd:'168300',rIrt:'291700',when:null,src:'iqd',val:'10000'};
+// Accept Persian, Arabic and Latin digits; keep one decimal point.
+const clean=t=>{t=t.replace(/[۰-۹]/g,d=>d.charCodeAt(0)-1776).replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632).replace(/[٫\/]/g,'.').replace(/[^0-9.]/g,'');const[a,...b]=t.split('.');return a.replace(/^0+(?=\d)/,'')+(b.length?'.'+b.join(''):'')};
+const fa=t=>t.replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);
+const show=t=>{const[a,b]=t.split('.');return fa(a.replace(/\B(?=(\d{3})+$)/g,'٬')+(b!==undefined?'/'+b:''))};
+const plain=(n,c)=>{if(!isFinite(n))return'';const d=c==='usd'?(n<1?4:2):n<10?2:0,t=n.toFixed(d);return d?t.replace(/\.?0+$/,''):t};
+const conv=(n,a,b)=>{const p={usd:1,iqd:Number(s.rIqd)/100,irt:Number(s.rIrt)};return p[a]>0&&p[b]>0?n/p[a]*p[b]:NaN};
+const words=t=>{let n=Math.round(Number(t));if(!t||n<1000)return'';const out=[];for(const[u,w]of[[1e12,'هزار میلیارد'],[1e9,'میلیارد'],[1e6,'میلیون'],[1e3,'هزار'],[1,'']]){const q=Math.floor(n/u);if(q){out.push((show(String(q))+' '+w).trim());n-=q*u}}return out.join(' و ')+' تومان'};
+const put=(e,v)=>{const el=$(e),t=show(v);if(el.value!==t)el.value=t;el.style.setProperty('--n',t.length||1)};
+function draw(){
+ put('r-iqd',s.rIqd);put('r-irt',s.rIrt);
+ for(const c of C){const v=c===s.src?s.val:s.val===''?'':plain(conv(Number(s.val),s.src,c),c);put(c,v);if(c==='irt')$('words').textContent=words(v);$(c).parentElement.classList.toggle('on',c===s.src)}
+ $('chips').innerHTML=NOTES[s.src].map(n=>`<button data-n="${n}" aria-pressed="${s.val===String(n)}">${show(String(n))}</button>`).join('');
+ $('when').textContent='نرخ '+(s.when?new Date(s.when).toLocaleDateString('fa-IR',{day:'numeric',month:'long',year:'numeric'}):'۴ دی ۱۴۰۵')+'؛ برای تغییر، عدد را عوض کنید.';
+}
+function save(){draw();try{localStorage.setItem(KEY,JSON.stringify(s))}catch{}window.claude?.hot?.snapshot(()=>s)}
+function bind(id,set){$(id).addEventListener('input',e=>{const el=e.target,right=clean('1'+el.value.slice(el.selectionStart)).length-1;
+ set(clean(el.value));save();
+ let i=el.value.length,k=right;while(i>0&&k>0){if(el.value[--i]!=='٬')k--}
+ if(el.value[i-1]==='٬')i--;el.setSelectionRange(i,i)});$(id).addEventListener('focus',e=>e.target.select())}
+for(const c of C)bind(c,v=>{s.src=c;s.val=v});
+bind('r-iqd',v=>{s.rIqd=v;s.when=Date.now()});bind('r-irt',v=>{s.rIrt=v;s.when=Date.now()});
+$('chips').onclick=e=>{const b=e.target.closest('button');if(b){s.val=b.dataset.n;save();$('chips').querySelector(`[data-n="${s.val}"]`).focus()}};
+const start=d=>{let old={};try{old=JSON.parse(localStorage.getItem(KEY))||{}}catch{}s={...s,...old,...d};draw()};
+draw();window.claude?.hot?.ready?window.claude.hot.ready(start):start({});
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}</script></body></html>
